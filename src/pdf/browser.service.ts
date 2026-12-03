@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import puppeteer, { Browser } from 'puppeteer';
 
 @Injectable()
@@ -11,7 +11,7 @@ export class BrowserService implements OnModuleInit, OnModuleDestroy {
     this.browser = await puppeteer.launch({
       headless: true,
       args: [
-        '--no-sandbox',
+        '--no-sandbox',          // safe only inside Docker/non-root container
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
         '--disable-gpu',
@@ -30,7 +30,7 @@ export class BrowserService implements OnModuleInit, OnModuleDestroy {
 
   getBrowser(): Browser {
     if (!this.browser) {
-      throw new Error('BrowserService: browser not initialized');
+      throw new InternalServerErrorException('BrowserService: browser not initialized');
     }
     return this.browser;
   }

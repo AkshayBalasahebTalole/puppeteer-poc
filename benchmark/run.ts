@@ -64,10 +64,11 @@ async function runBenchmark(): Promise<void> {
 
   for (let i = 1; i <= RUNS; i++) {
     const clientStart = Date.now();
-    const res = await fetch(`${BASE_URL}/poc/pdf`, {
+    const res = await fetch(`${BASE_URL}/poc/pdf?json`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({}),
+      signal: AbortSignal.timeout(60_000),
     });
 
     if (!res.ok) {
@@ -75,7 +76,14 @@ async function runBenchmark(): Promise<void> {
       process.exit(1);
     }
 
-    const data: ApiResponse = await res.json();
+    const text = await res.text();
+    let data: ApiResponse;
+    try {
+      data = JSON.parse(text) as ApiResponse;
+    } catch {
+      console.error(`  Run ${i} FAILED — non-JSON response:`, text);
+      process.exit(1);
+    }
     const clientTimeMs = Date.now() - clientStart;
 
     const row: BenchRow = {
@@ -103,6 +111,11 @@ async function runBenchmark(): Promise<void> {
 
   const cold = rows[0];
   const warm = rows.slice(1);
+
+  if (warm.length === 0) {
+    console.log('\n  Not enough runs for warm stats (need RUNS > 1).\n');
+    return;
+  }
 
   console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   console.log('  SUMMARY');

@@ -1,4 +1,5 @@
 import { Body, Controller, Post, Query, Res } from '@nestjs/common';
+import * as path from 'path';
 import {
   ApiBody,
   ApiOperation,
@@ -34,7 +35,7 @@ export class PdfController {
     name: 'json',
     required: false,
     type: Boolean,
-    description: 'Return timing metrics as JSON instead of PDF binary. Useful for Swagger UI testing.',
+    description: 'Return timing metrics as JSON instead of PDF binary. Useful for Swagger UI testing. Note: ?json (no value) also triggers JSON mode.',
   })
   @ApiBody({ type: PdfRequestDto, required: false })
   @ApiProduces('application/pdf', 'application/json')
@@ -52,6 +53,7 @@ export class PdfController {
     @Query('json') jsonMode: string,
     @Res() res: Response,
   ): Promise<void> {
+    // TRUSTED INPUT ONLY — sanitize before opening to external callers.
     const html = dto.htmlContent ?? this.templateService.render();
     const result = await this.pdfService.generate({ htmlContent: html });
 
@@ -80,7 +82,7 @@ export class PdfController {
         .status(200)
         .set({
           'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="costsheet-${Date.now()}.pdf"`,
+          'Content-Disposition': `attachment; filename="${path.basename(result.filePath)}"`,
           'Content-Length': result.fileSizeBytes,
           ...metricHeaders,
         })

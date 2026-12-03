@@ -15,11 +15,14 @@ export class TemplateService {
   private readonly fixtureHtml: string;
 
   constructor() {
-    const raw = fs.readFileSync(
-      path.join(__dirname, 'templates', 'costsheet.html'),
-      'utf-8',
-    );
-    this.fixtureHtml = raw.replace(
+    const templatePath = path.join(__dirname, 'templates', 'costsheet.html');
+    let raw: string;
+    try {
+      raw = fs.readFileSync(templatePath, 'utf-8');
+    } catch (err) {
+      throw new Error(`TemplateService: cannot read template at ${templatePath}: ${(err as Error).message}`);
+    }
+    this.fixtureHtml = raw.replaceAll(
       '{{COSTSHEET_ROWS}}',
       String(PDF_CONSTANTS.COSTSHEET_ROWS),
     );

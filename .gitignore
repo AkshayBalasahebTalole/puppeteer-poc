@@ -1,6 +1,5 @@
 node_modules/
 dist/
-output/*.pdf
+output/**/*.pdf
 .env
-*.js.map
 .tsbuildinfo

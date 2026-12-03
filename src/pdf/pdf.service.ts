@@ -1,10 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { BrowserService } from './browser.service';
 import { PDF_CONSTANTS } from './constants/pdf.constants';
 import type { PdfGenerateOptions, PdfGenerateResult } from './interfaces/pdf-options.interface';
+import type { Page } from 'puppeteer';
 
 @Injectable()
 export class PdfService {
@@ -20,7 +21,13 @@ export class PdfService {
     const heapBefore = process.memoryUsage().heapUsed;
 
     const browser = this.browserService.getBrowser();
-    const page = await browser.newPage();
+    let page: Page;
+    try {
+      page = await browser.newPage();
+    } catch (err) {
+      this.logger.error('Failed to open new page — browser may have crashed', err);
+      throw new InternalServerErrorException('Failed to open browser page');
+    }
 
     try {
       await page.setViewport(PDF_CONSTANTS.VIEWPORT);
@@ -28,6 +35,8 @@ export class PdfService {
       const renderStart = performance.now();
 
       await page.setContent(options.htmlContent, {
+        // domcontentloaded skips load event — web fonts and lazy-loaded images won't be ready.
+        // Fine for pure data/CSS PDFs; switch to 'load' if images are added.
         waitUntil: 'domcontentloaded',
         timeout: PDF_CONSTANTS.PAGE_TIMEOUT_MS,
       });
@@ -51,7 +60,7 @@ export class PdfService {
       const outputDir = this.config.get<string>('PDF_OUTPUT_DIR') ?? PDF_CONSTANTS.OUTPUT_DIR;
       await fs.mkdir(outputDir, { recursive: true });
 
-      const filename = options.filename ?? `costsheet-${Date.now()}.pdf`;
+      const filename = options.filename ?? `costsheet-${crypto.randomUUID()}.pdf`;
       const filePath = path.resolve(outputDir, filename);
       await fs.writeFile(filePath, buffer);
 
