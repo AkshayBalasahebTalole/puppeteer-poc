@@ -21,11 +21,11 @@ describe('PdfController (e2e)', () => {
     await app.close();
   }, 15_000);
 
-  it('POST /poc/pdf → 201 with timing data using default costsheet', async () => {
+  it('POST /poc/pdf → 200 with timing data using default costsheet', async () => {
     const res = await request(app.getHttpServer())
-      .post('/poc/pdf')
+      .post('/poc/pdf?json')
       .send({})
-      .expect(201);
+      .expect(200);
 
     expect(res.body.success).toBe(true);
     expect(typeof res.body.renderTimeMs).toBe('number');
@@ -34,7 +34,7 @@ describe('PdfController (e2e)', () => {
     expect(res.body.renderTimeMs).toBeGreaterThan(0);
   }, 30_000);
 
-  it('POST /poc/pdf → 201 with custom htmlContent', async () => {
+  it('POST /poc/pdf → 200 with custom htmlContent', async () => {
     const html = `
       <!DOCTYPE html>
       <html><head><style>@page { size: A4; }</style></head>
@@ -42,9 +42,9 @@ describe('PdfController (e2e)', () => {
       </html>
     `;
     const res = await request(app.getHttpServer())
-      .post('/poc/pdf')
+      .post('/poc/pdf?json')
       .send({ htmlContent: html })
-      .expect(201);
+      .expect(200);
 
     expect(res.body.success).toBe(true);
     expect(res.body.fileSizeKb).toBeGreaterThan(0);

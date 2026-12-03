@@ -4,7 +4,10 @@
   "testEnvironment": "node",
   "testRegex": "test/.*\\.e2e-spec\\.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "tsconfig.json" }]
+    "^.+\\.ts$": ["ts-jest", { "tsconfig": "tsconfig.json" }]
+  },
+  "moduleNameMapper": {
+    "@nestjs/swagger": "<rootDir>/test/__mocks__/nestjs-swagger.js"
   },
   "testTimeout": 60000
 }
