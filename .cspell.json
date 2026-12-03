@@ -1,0 +1,27 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "costsheet",
+    "Costsheet",
+    "puppeteer",
+    "chromium",
+    "nestjs",
+    "typeorm",
+    "handlebars",
+    "nunjucks",
+    "tsbuildinfo",
+    "tsconfig",
+    "nvm",
+    "gwl",
+    "GWL",
+    "mmthk",
+    "pufinsulation"
+  ],
+  "ignorePaths": [
+    "node_modules",
+    "dist",
+    "output",
+    "package-lock.json"
+  ]
+}

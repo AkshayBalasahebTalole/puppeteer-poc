@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm 8mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 6pt;
+      color: #111;
+    }
+    .doc-title {
+      font-size: 8.5pt;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 1mm;
+    }
+    .doc-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 5.5pt;
+      color: #444;
+      margin-bottom: 2mm;
+      border-bottom: 0.4pt solid #ccc;
+      padding-bottom: 1mm;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    /*
+     * display:table-header-group forces thead to repeat on every printed page.
+     * This is the CSS equivalent of the HTML thead repeat behaviour.
+     */
+    thead {
+      display: table-header-group;
+    }
+    tfoot {
+      display: table-footer-group;
+    }
+    th {
+      background: #1a3c5e;
+      color: #fff;
+      padding: 1.5mm 1mm;
+      text-align: center;
+      border: 0.4pt solid #12293f;
+      font-size: 5.5pt;
+      font-weight: bold;
+      line-height: 1.2;
+    }
+    td {
+      padding: 0.5mm 1mm;
+      border: 0.25pt solid #c5cdd6;
+      vertical-align: middle;
+      line-height: 1.25;
+    }
+    /*
+     * break-inside:avoid prevents a single row from splitting across two pages.
+     * page-break-inside is the legacy alias for older Chromium versions.
+     */
+    tbody tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    tbody tr:nth-child(even) td { background: #f0f4f8; }
+    tbody tr:nth-child(odd)  td { background: #ffffff; }
+    .num  { text-align: right;  font-variant-numeric: tabular-nums; }
+    .ctr  { text-align: center; }
+    .bold { font-weight: bold; }
+    tfoot td {
+      background: #1a3c5e !important;
+      color: #fff !important;
+      font-weight: bold;
+      font-size: 6pt;
+      border: 0.4pt solid #12293f;
+      padding: 1.5mm 1mm;
+    }
+    /* Column widths — must add to 100% */
+    col.c-no   { width:  3.5%; }
+    col.c-code { width:  7%;   }
+    col.c-cat  { width:  7%;   }
+    col.c-desc { width: 19%;   }
+    col.c-unit { width:  4%;   }
+    col.c-qty  { width:  5%;   }
+    col.c-rate { width:  7%;   }
+    col.c-lab  { width:  8%;   }
+    col.c-mat  { width:  8%;   }
+    col.c-eqp  { width:  7%;   }
+    col.c-ovh  { width:  7%;   }
+    col.c-pft  { width:  7%;   }
+    col.c-tot  { width: 10%;   }
+    col.c-rem  { width:  5%;   }
+  </style>
+</head>
+<body>
+  <div class="doc-title">Project Cost Sheet — Galaxy Civil Works | Package GWL-2024-PKG-07</div>
+  <div class="doc-meta">
+    <span>Project: Navi Mumbai Township Phase-3 &nbsp;|&nbsp; Client: GWL Infrastructure Ltd. &nbsp;|&nbsp; Contract No: GWL/NMT/P3/2024</span>
+    <span>Date: 03-Dec-2024 &nbsp;|&nbsp; Prepared by: QS Dept &nbsp;|&nbsp; Revision: R03 &nbsp;|&nbsp; Status: Approved</span>
+  </div>
+
+  <table>
+    <colgroup>
+      <col class="c-no"  />
+      <col class="c-code"/>
+      <col class="c-cat" />
+      <col class="c-desc"/>
+      <col class="c-unit"/>
+      <col class="c-qty" />
+      <col class="c-rate"/>
+      <col class="c-lab" />
+      <col class="c-mat" />
+      <col class="c-eqp" />
+      <col class="c-ovh" />
+      <col class="c-pft" />
+      <col class="c-tot" />
+      <col class="c-rem" />
+    </colgroup>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Item Code</th>
+        <th>Category</th>
+        <th>Description of Work</th>
+        <th>Unit</th>
+        <th>Qty</th>
+        <th>Rate (₹)</th>
+        <th>Labour (₹)</th>
+        <th>Material (₹)</th>
+        <th>Equipment (₹)</th>
+        <th>Overhead<br/>@ 10% (₹)</th>
+        <th>Profit<br/>@ 5% (₹)</th>
+        <th>Total Amount (₹)</th>
+        <th>Remark</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+    <tfoot id="tfoot"></tfoot>
+  </table>
+
+  <script>
+    var ROWS = {{COSTSHEET_ROWS}};
+
+    var categories = [
+      'Civil Works', 'Structural Steel', 'Finishing', 'MEP Works', 'Facade',
+      'Foundation', 'Waterproofing', 'Roofing', 'Partitions', 'External Works'
+    ];
+    var units = ['Sqm', 'Cum', 'Rmt', 'Nos', 'MT', 'LS', 'Kg', 'Set'];
+    var remarks = ['As per BOQ', 'Provisional Sum', 'Confirmed', 'On Hold', 'Revised Rate', 'P.C. Item', 'Contingency'];
+    var prefixes = [
+      'Supply & fix', 'Provision of', 'Construction of', 'Installation of',
+      'Dismantling & re-fixing', 'Fabrication & erection of', 'Testing & commissioning of'
+    ];
+    var items = [
+      'RCC M25 columns as per drg.',
+      'brick masonry 230mm thick in CM 1:4',
+      'vitrified floor tiles 600x600 with adhesive',
+      'HVAC GI ducting 1.2mm thk incl insulation',
+      'structural glazed curtain wall system',
+      'pile cap & raft footing PCC M20',
+      'APP-modified bitumen membrane waterproofing',
+      'metal deck roofing with PUF insulation 50mm',
+      'gypsum board partition 75mm C-studs',
+      'interlocking concrete paver blocks 60mm',
+      'SS 304 handrail system 50mm dia',
+      'self-leveling epoxy floor coating 2mm',
+      'fire-rated steel door 90-min FR rating',
+      'cast iron underground drainage 150mm dia',
+      'HT panel 11kV incomer & outgoing feeders',
+      'reinforcement steel Fe500D as per BBS',
+      'precast hollow-core slab 150mm thk',
+      'aluminium composite panel cladding 4mm',
+      'metal suspended ceiling T-grid system',
+      'granite stone cladding 20mm polished'
+    ];
+
+    function fmt(n) {
+      return Math.round(n).toLocaleString('en-IN');
+    }
+
+    var grandLabour = 0, grandMat = 0, grandEqp = 0, grandOvh = 0, grandPft = 0, grandTot = 0;
+    var tbody = document.getElementById('tbody');
+
+    // Build all rows as a single HTML string — much faster than 3000 appendChild calls
+    var html = '';
+    for (var i = 1; i <= ROWS; i++) {
+      var seed = i * 1973 + 42;
+      var qty  = (seed % 1900) + 100;
+      var rate = ((seed * 31) % 84500) + 500;
+
+      var base   = qty * rate;
+      var lab    = Math.round(base * 0.25);
+      var mat    = Math.round(base * 0.55);
+      var eqp    = Math.round(base * 0.10);
+      var direct = lab + mat + eqp;
+      var ovh    = Math.round(direct * 0.10);
+      var pft    = Math.round(direct * 0.05);
+      var tot    = direct + ovh + pft;
+
+      grandLabour += lab; grandMat += mat; grandEqp += eqp;
+      grandOvh += ovh; grandPft += pft; grandTot += tot;
+
+      var cat  = categories[i % categories.length];
+      var unit = units[i % units.length];
+      var desc = prefixes[i % prefixes.length] + ' ' + items[i % items.length];
+      var rem  = remarks[i % remarks.length];
+      var code = 'GWL-' + cat.substring(0, 3).toUpperCase() + '-' + String(i).padStart(4, '0');
+
+      html +=
+        '<tr>' +
+        '<td class="ctr">' + i + '</td>' +
+        '<td>' + code + '</td>' +
+        '<td class="ctr">' + cat + '</td>' +
+        '<td>' + desc + '</td>' +
+        '<td class="ctr">' + unit + '</td>' +
+        '<td class="num">' + fmt(qty) + '</td>' +
+        '<td class="num">' + fmt(rate) + '</td>' +
+        '<td class="num">' + fmt(lab) + '</td>' +
+        '<td class="num">' + fmt(mat) + '</td>' +
+        '<td class="num">' + fmt(eqp) + '</td>' +
+        '<td class="num">' + fmt(ovh) + '</td>' +
+        '<td class="num">' + fmt(pft) + '</td>' +
+        '<td class="num bold">Rs ' + fmt(tot) + '</td>' +
+        '<td class="ctr">' + rem + '</td>' +
+        '</tr>';
+    }
+    tbody.innerHTML = html;
+
+    var tfoot = document.getElementById('tfoot');
+    tfoot.innerHTML =
+      '<tr>' +
+      '<td colspan="7" class="bold">GRAND TOTAL — ' + ROWS + ' Line Items</td>' +
+      '<td class="num">' + fmt(grandLabour) + '</td>' +
+      '<td class="num">' + fmt(grandMat) + '</td>' +
+      '<td class="num">' + fmt(grandEqp) + '</td>' +
+      '<td class="num">' + fmt(grandOvh) + '</td>' +
+      '<td class="num">' + fmt(grandPft) + '</td>' +
+      '<td class="num bold">Rs ' + fmt(grandTot) + '</td>' +
+      '<td></td>' +
+      '</tr>';
+  </script>
+</body>
+</html>
